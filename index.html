@@ -8,7 +8,7 @@
 --r0:#8b7a68;--r1:#3c8a3f;--r2:#1f74c4;--r3:#b0359b;--r4:#d18a00;--r5:#c2182b}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
+html,body{height:100%;overscroll-behavior:none}#pane,#pane *{overscroll-behavior:contain}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3,button,.xu,#say b{font-family:"Baloo 2","Be Vietnam Pro",system-ui,sans-serif}
 *{touch-action:pan-x pan-y}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}#stage,#stage>canvas{touch-action:none}
@@ -199,7 +199,7 @@ body.bd #stage>*:not(canvas):not(#bea):not(#dim){visibility:hidden}.bdk .fp svg{
 <div id="toast" role="status" hidden><span></span><button id="undo">Hoàn tác</button></div>
 </main>
 <script src="firebase-app-compat.js?v=b7dc739c"></script><script src="firebase-auth-compat.js?v=81cd1ad6"></script><script src="firebase-database-compat.js?v=95c59827"></script><script src="cau-hinh.js?v=86ed0890"></script><script src="mang.js?v=d4cae828"></script>
-<script src="three.min.js?v=bbfcca25"></script><script src="do-hoa-3d.js?v=9cd519e2"></script><script src="no-trung.js?v=0a60b0f3"></script>
+<script src="three.min.js?v=bbfcca25"></script><script src="do-hoa-3d.js?v=50209367"></script><script src="no-trung.js?v=0a60b0f3"></script>
 <script>
 {
 for(const C of[window.CanvasRenderingContext2D,window.Path2D])if(C&&!C.prototype.roundRect)C.prototype.roundRect=function(x,y,w,h,r=0){r=Math.min(typeof r==='number'?r:r[0]||0,Math.abs(w)/2,Math.abs(h)/2);this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath()};
@@ -2696,7 +2696,7 @@ let G3=null,built=null,mapT=0;
 function flat(){G3?.dispose();G3=null;$('gl').hidden=true}
 function start3(){try{G3=makeGfx($('gl'),{TW,TH,isTouch:matchMedia('(pointer:coarse)').matches,onSlow:()=>setTimeout(flat),PAL,PCOL,swD0:swD,fun:{at:FAT,pav:FPAV,lmp:FLMP,cot:COT,coP,coD,pos:funPos,twH,shA},chua:{t:TMP,pav:PAV,cush:CUSH},city:{roads:ROADS,shops:CSH,towers:TOWR,ftn:FTN,gas:GAS,strX},itemArt:(i,T)=>{ // vật phẩm viền trắng kiểu nhãn dán
   const k=document.createElement('canvas'),x=k.getContext('2d'),e=document.createElement('canvas'),y=e.getContext('2d');k.width=k.height=e.width=e.height=160;y.drawImage(ICON[i].k,18,18,124,124);y.globalCompositeOperation='source-in';y.fillStyle='#fff';y.fillRect(0,0,160,160);for(let a=0;a<20;a++)x.drawImage(e,Math.cos(a*.314)*7,Math.sin(a*.314)*7);x.drawImage(ICON[i].k,18,18,124,124);const t=new T.CanvasTexture(k);t.colorSpace=T.SRGBColorSpace;return t}});
- $('gl').addEventListener('webglcontextlost',e=>{e.preventDefault();if(G3)flat()})}catch(e){console.warn('Không bật được 3D, dùng bản 2D',e);G3=null;$('gl').hidden=true}}
+ const gl_=$('gl');gl_.addEventListener('webglcontextlost',e=>{if(gl_===$('gl'))glOff(e)});gl_.addEventListener('webglcontextrestored',()=>{if(gl_===$('gl'))glOn()});if(runN)G3.light(runN)}catch(e){console.warn('Không bật được 3D, dùng bản 2D',e);G3=null;$('gl').hidden=true}}
 // ảnh thú trong bảng: mỗi khung hình chụp một con, chưa chụp xong thì dùng hình vẽ phẳng
 const PIC=[],petPic=i=>PIC[i]?`<img src="${PIC[i]}" alt="">`:`<svg viewBox="0 0 56 50" aria-hidden="true">${PETS[i][2]}</svg>`;
 function snapPets(){snapHome();if(tab!==4&&tab!==13)return;const e=[...document.querySelectorAll('[data-pic]')].find(e=>!PIC[e.dataset.pic]);if(!e)return;const i=+e.dataset.pic;PIC[i]=G3.thumb(i);if(PIC[i])e.innerHTML=petPic(i)}
@@ -2711,7 +2711,7 @@ function draw3(dt){snapPets();
  if((mapT-=dt)<0){mapT=.1;map()}
 }
 let g3E=0,lpE=0;const loopErr=e=>{if(lpE++<5)console.error(e)};
-function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000||0);last=t;if(hx){time+=dt;net(dt);const q=hatchFx.step(dt);if(q?.done&&hx.res&&!hx.end)hatchCap();return}if(hg){time+=dt;nests(dt);net(dt);together2(dt);wdStep(dt);jobStep(dt);hgStep();return}try{step(dt)}catch(e){loopErr(e)}if(G3)try{if(fg?.d3)G3.mini(dt,fg);else{draw3(dt);if(rdSh){rdSh=2;draw3(1e-4);rdSnap();draw3(1e-4)}}g3E=0}catch(e){loopErr(e);if(++g3E>40){g3E=0;flat();toast('Đã chuyển sang hình đơn giản để chơi mượt hơn')}}else draw()}
+function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000||0);last=t;if(hx){time+=dt;net(dt);const q=hatchFx.step(dt);if(q?.done&&hx.res&&!hx.end)hatchCap();return}if(hg){time+=dt;nests(dt);net(dt);together2(dt);wdStep(dt);jobStep(dt);hgStep();return}try{step(dt)}catch(e){loopErr(e)}if(glLost)return;if(G3)try{if(fg?.d3)G3.mini(dt,fg);else{draw3(dt);if(rdSh){rdSh=2;draw3(1e-4);rdSnap();draw3(1e-4)}}g3E=0}catch(e){loopErr(e);if(++g3E>40){g3E=0;flat();toast('Đã chuyển sang hình đơn giản để chơi mượt hơn')}}else draw()}
 const KEYS={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'u',ArrowDown:'d',KeyA:'l',KeyD:'r',KeyW:'u',KeyS:'d',KeyQ:'ql',KeyR:'qr'};
 addEventListener('keydown',e=>{if(P.fr?.bt&&(e.code==='Space'||e.code==='Enter')&&!/input|textarea/i.test(e.target.tagName)){e.preventDefault();if(!e.repeat)rdTap();return}if(cut){if(e.code==='Escape')cutEnd();else if((e.code==='Space'||e.code==='Enter')&&!e.repeat&&e.target.tagName!=='BUTTON'){e.preventDefault();cutNext()}return}if(hx){if(e.code==='Escape'&&(!hx.res||hx.end))endHatch();else if(e.code==='Space'&&!hx.res){e.preventDefault();if(!e.repeat)tapEgg()}return}if(stuV){if(e.code==='Escape')stuClose();return}if(!S.made||e.ctrlKey||e.metaKey||e.altKey||e.target.matches?.('input,textarea'))return;if(bd){const k=['ArrowLeft','ArrowUp','ArrowDown','ArrowRight'].indexOf(e.code),j=['KeyA','KeyW','KeyS','KeyD'].indexOf(e.code);if(e.code==='Escape')bdOff();else if(k>=0||j>=0){e.preventDefault();if(!e.repeat)bdHit(Math.max(k,j))}return}if(voOn){const k='1234'.indexOf(e.key),j='abcd'.indexOf(e.key.toLowerCase());if(e.code==='Escape')standUp();else if((k>=0||j>=0)&&!e.repeat&&sc?.L[sc.n]?.o[Math.max(k,j)]!=null)scPick(Math.max(k,j));else if(e.code==='Enter'&&e.target.tagName!=='BUTTON'&&sc&&sc.n>=sc.L.length)$('vo').querySelector('[data-vo=more]')?.click();if(e.code!=='Tab'&&e.target.tagName!=='BUTTON')e.preventDefault();return}if(lft){if(/^[1-4]$/.test(e.key))lftGo(+e.key);else if(e.code==='Escape')lftGo(0);return}if(hg){if(e.code==='Escape')hgExit();else if(hg.mode===2&&/^[0-9]$/.test(e.key)&&!e.repeat&&hg.ph===2){e.preventDefault();hgKey(e.key)}else if(hg.mode===3&&/^[а-яё]$/i.test(e.key)&&!e.repeat&&hg.ph===2){e.preventDefault();hgKey(e.key.toLowerCase())}else if(/^Key[A-Z]$/.test(e.code)&&!e.repeat&&hg.ph===2&&hg.mode===1){e.preventDefault();hgKey(/^[a-z]$/i.test(e.key)?e.key.toLowerCase():e.code[3].toLowerCase())}return}if(e.code==='Enter'&&!e.target.closest?.('button')){$('chat').hidden=false;$('talk').setAttribute('aria-expanded',true);$('msg').focus();return}const k=KEYS[e.code],btn=e.target.closest?.('button');
  if(k){keys[k]=true;e.preventDefault()}else if(e.code==='KeyJ'){if(!e.repeat)leap()}else if(e.code==='KeyF'){keys.f=true;if(!e.repeat)act2()}else if(e.code==='KeyC'){if(!e.repeat)mount()}else if(e.code==='KeyV'){if(!e.repeat)setView((S.view+1)%5)}else if(e.code==='KeyE'||e.code==='Space'&&!btn){e.preventDefault();keys.dig=true;if(!e.repeat)act()}});
@@ -2746,6 +2746,22 @@ function tapAt(jx,jy){
  else if(can(tx,ty)&&Math.hypot(tx+.5-P.x,ty+.5-P.y)<2)act(W.pl?undefined:ty*TW+tx); // chạm sát nhân vật: đào ngay ô đó
  else{P.goal=-1;P.path=route(x,y)}}
 V.addEventListener('pointercancel',()=>{joy.on=false;look1=null});
+// ===== CHỐNG TỰ THOÁT =====
+// 1. chạm sát mép màn hình iPhone hay bị hiểu là vuốt về trang trước, kéo xuống bị hiểu là tải lại trang
+{const scr=t=>{for(let e=t;e&&e!==document.body;e=e.parentElement){const o=getComputedStyle(e);if(/auto|scroll/.test(o.overflowY)&&e.scrollHeight>e.clientHeight+1||/auto|scroll/.test(o.overflowX)&&e.scrollWidth>e.clientWidth+1)return e}return null},inp=t=>t.closest?.('input,textarea,select');
+V.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault();const a=document.activeElement;if(a&&inp(a))a.blur()},{passive:false});
+document.addEventListener('touchstart',e=>{const q=e.touches[0];if(!q||inp(e.target)||e.target.closest?.('button,a,label,summary,[data-bd]'))return;if((q.clientX<28||q.clientX>innerWidth-28)&&e.cancelable)e.preventDefault()},{passive:false});
+document.addEventListener('touchmove',e=>{if(e.cancelable&&!inp(e.target)&&!scr(e.target))e.preventDefault()},{passive:false})}
+// 2. lỡ có lệnh quay lại trang trước: giữ người chơi ở lại, bấm lần nữa trong 3 giây mới thoát thật
+if(window.WEB&&window.top===window){let on=0;const push=()=>{try{history.pushState({dkb:1},'');on=1}catch{}};addEventListener('pointerup',()=>{if(!on)push()});addEventListener('popstate',()=>{if(!on)return;on=0;save();toast('Vuốt về lần nữa trong 3 giây nếu muốn thoát game');setTimeout(()=>{if(!on)push()},3e3)})}
+// 3. ghi lại lần chơi trước có bị trình duyệt đóng ngang không; bị thì lần này chạy hình nhẹ hơn
+const RUNK=KEY+'-chay';let runN=0;
+{let o=null;try{o=JSON.parse(localStorage.getItem(RUNK))}catch{}const now=Date.now();if(o&&!o.k&&now-o.t<9e5)runN=Math.min(3,(o.n|0)+1);else if(o&&now-(o.t||0)<6048e5)runN=Math.max(0,(o.n|0)-(now-o.t0>12e5?1:0));const t0=now;let end=0;const put=k=>{end=k;try{localStorage.setItem(RUNK,JSON.stringify({t:Date.now(),t0,k,n:runN}))}catch{}};
+put(document.hidden?1:0);setInterval(()=>{if(!document.hidden&&!end)put(0)},5e3);addEventListener('pagehide',()=>put(1));addEventListener('pageshow',()=>put(0));document.addEventListener('visibilitychange',()=>{put(document.hidden?1:0);if(document.hidden)save()});
+if(o&&!o.k&&now-o.t<9e5)setTimeout(()=>toast('Lần trước game bị đóng ngang, mình đã giảm hình cho nhẹ máy. Đồ của bạn vẫn còn đủ'),2500)}
+// 4. iPhone thu lại bộ nhớ hình khi chuyển ứng dụng: chờ trả lại rồi vẽ tiếp, không bỏ hình 3D
+let glLost=0,glTm=0,glRe=0;const glOff=e=>{e.preventDefault();if(!G3)return;glLost=1;save();clearTimeout(glTm);const wait=()=>{if(!glLost)return;if(document.hidden){glTm=setTimeout(wait,1500);return}glNew()};glTm=setTimeout(wait,4000)},glOn=()=>{glLost=0;clearTimeout(glTm);runN=Math.min(3,runN+1);G3?.light(runN);built=null};
+function glNew(){const a=$('gl'),b=a.cloneNode(false);if(++glRe>3){glLost=0;flat();toast('Đã chuyển sang hình đơn giản để chơi tiếp');return}try{G3?.dispose()}catch{}G3=null;a.replaceWith(b);glLost=0;built=null;runN=Math.min(3,runN+1);start3()}
 // ===== LƯU TIẾN TRÌNH: trong trình duyệt, trên tài khoản Claude (riêng từng người), và mã lưu mang sang máy khác =====
 let clDoc=null,clOk=0,clAt=0,clBusy=0,clLast='',clT=8,clOld=null,lsOk=1,ran=0,cdTx='',cdN=0,cdT=0,cdAsk=0;
 const lsGet=()=>{try{const o=JSON.parse(localStorage.getItem(KEY));return o?.xu>=0?o:null}catch{lsOk=0;return null}};
