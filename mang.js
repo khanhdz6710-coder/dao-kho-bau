@@ -37,13 +37,16 @@
 
   // ----- phòng: mỗi trường của trạng thái là một chuỗi JSON, chỉ gửi trường vừa đổi cho đỡ tốn mạng
   const ME = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => (b % 36).toString(36)).join('');
-  let conn = false;
+  // giờ máy chủ: ai quá 3 phút không báo nhịp thì coi như đã rời đi
+  let conn = false, off = 0;
+  const now = () => Date.now() + off, BEAT = 6e4, GONE = 18e4;
+  db.ref('.info/serverTimeOffset').on('value', s => { off = s.val() || 0; });
   const rooms = new Map(), onConn = new Set();
   db.ref('.info/connected').on('value', s => { conn = s.val() === true; for (const f of onConn) f(); });
 
   function mk(name, gap) {
     const base = db.ref('r/' + name.replace(/\./g, '_')), mine = base.child(ME), others = new Map(), subs = new Set();
-    let state = {}, sent = {}, fresh = true, timer = 0, last = 0, dead = false, live = false, tick = 0, snap = null;
+    let state = {}, sent = {}, fresh = true, timer = 0, last = 0, dead = false, live = false, beat = 0, tick = 0, snap = null;
     const self = () => ({ peer: ME, by: uid, isMe: true, sameTab: true, kind: 'viewer', guest: false, presence: state, updatedAt: last });
     const changed = () => { snap = null; if (!tick && subs.size) tick = requestAnimationFrame(() => { tick = 0; for (const f of subs) f({ peers: R.peers(), joined: [], left: [], updated: [] }); }); };
     const take = s => {
@@ -64,7 +67,7 @@
       if (dead || !conn || !Object.keys(state).length) return;
       last = Date.now();
       if (fresh) {
-        fresh = false; sent = {};
+        fresh = false; sent = {}; beat = now(); state = Object.freeze({ ...state, t: beat });
         for (const k in state) sent[k] = JSON.stringify(state[k]);
         mine.onDisconnect().remove().catch(() => {});
         mine.set({ o: uid, p: { ...sent } }).catch(() => { fresh = true; });
@@ -76,6 +79,11 @@
       if (n) mine.update(up).catch(() => { fresh = true; });
     };
     const plan = () => { if (!timer && !dead) timer = setTimeout(flush, Math.max(0, gap - (Date.now() - last))); };
+    const pulse = setInterval(() => {
+      if (dead) return clearInterval(pulse);
+      if (conn && !fresh && now() - beat >= BEAT) { beat = now(); state = Object.freeze({ ...state, t: beat }); plan(); }
+      changed();
+    }, 2e4);
     const re = () => { fresh = true; if (conn) plan(); };
     onConn.add(re);
     base.on('child_added', take); base.on('child_changed', take); base.on('child_removed', gone);
@@ -88,12 +96,12 @@
         for (const k in patch) if (patch[k] === null) delete s[k]; else s[k] = patch[k];
         state = Object.freeze(s); snap = null; plan();
       },
-      peers: () => snap ??= Object.freeze([self(), ...[...others.values()].map(e => e.peer)]),
+      peers: () => snap ??= Object.freeze([self(), ...[...others.values()].map(e => e.peer).filter(p => now() - p.presence.t < GONE)]),
       onPeers(f) { subs.add(f); changed(); return () => subs.delete(f); },
       connected: () => conn && live && !dead,
       async leave() {
         if (dead) return;
-        dead = true; clearTimeout(timer); onConn.delete(re); rooms.delete(name); subs.clear(); others.clear(); snap = null;
+        dead = true; clearTimeout(timer); clearInterval(pulse); onConn.delete(re); rooms.delete(name); subs.clear(); others.clear(); snap = null;
         base.off(); mine.onDisconnect().cancel().catch(() => {}); if (!fresh) mine.remove().catch(() => {});
       },
     };
