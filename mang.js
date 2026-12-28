@@ -131,7 +131,29 @@
     set: v => ref.set(v),
   }; } };
 
+  // ----- vườn và nhà để bạn bè xem cả khi chủ đã tắt game (v), lời nhắn đợi người kia mở game (m).
+  // Mỗi UID trong game có một khóa bí mật nằm trong bản lưu, máy nào có khóa thì mới được ghi (w).
+  let own = '';
+  const pub = async () => {
+    await signed;
+    return {
+      now,
+      async claim(u, key) {
+        await db.ref(`w/${u}/s`).set(key).catch(() => {});
+        await db.ref(`w/${u}/a/${uid}`).set(key);
+        own = u;
+      },
+      put: s => db.ref('v/' + own).set({ s, at: firebase.database.ServerValue.TIMESTAMP }),
+      get: async u => (await db.ref('v/' + u).once('value')).val(),
+      watch(u, f) { const r = db.ref('v/' + u), g = s => f(s.val()); r.on('value', g, () => {}); return () => r.off('value', g); },
+      // toàn bộ lời nhắn còn chờ gửi cho một người; danh sách trống thì xóa
+      send: (to, s) => db.ref(`m/${to}/${own}`).set(s ? { s, at: firebase.database.ServerValue.TIMESTAMP } : null),
+      inbox(f) { const r = db.ref('m/' + own), g = s => f(s.val() || {}); r.on('value', g, () => {}); return () => r.off('value', g); },
+    };
+  };
+
   const make = {
+    pub,
     room, downloads: async () => save,
     db: async () => (await signed, store),
     user: async () => (await signed, { id: async () => uid }),
