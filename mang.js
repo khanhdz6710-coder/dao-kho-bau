@@ -37,16 +37,21 @@
 
   // ----- phòng: mỗi trường của trạng thái là một chuỗi JSON, chỉ gửi trường vừa đổi cho đỡ tốn mạng
   const ME = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => (b % 36).toString(36)).join('');
-  // giờ máy chủ: ai quá 3 phút không báo nhịp thì coi như đã rời đi
-  let conn = false, off = 0;
-  const now = () => Date.now() + off, BEAT = 6e4, GONE = 18e4;
+  // giờ máy chủ: ai quá 70 giây không báo nhịp thì coi như đã rời đi
+  let conn = false, off = 0, away = false;
+  const now = () => Date.now() + off, BEAT = 2e4, GONE = 7e4;
   db.ref('.info/serverTimeOffset').on('value', s => { off = s.val() || 0; });
-  const rooms = new Map(), onConn = new Set();
+  const rooms = new Map(), onConn = new Set(), onAway = new Set();
   db.ref('.info/connected').on('value', s => { conn = s.val() === true; for (const f of onConn) f(); });
 
   function mk(name, gap) {
     const base = db.ref('r/' + name.replace(/\./g, '_')), mine = base.child(ME), others = new Map(), subs = new Set();
     let state = {}, sent = {}, fresh = true, timer = 0, last = 0, dead = false, live = false, beat = 0, tick = 0, snap = null;
+    // mỗi máy và mỗi mã người chơi chỉ hiện một hình, lấy hình mới nhất
+    const alive = () => {
+      const L = [...others.values()].map(e => e.peer).filter(p => now() - p.presence.t < GONE && p.by !== uid).sort((a, b) => b.presence.t - a.presence.t), A = new Set();
+      return L.filter(p => { if (p.by && A.has(p.by)) return false; A.add(p.by); return true; });
+    };
     const self = () => ({ peer: ME, by: uid, isMe: true, sameTab: true, kind: 'viewer', guest: false, presence: state, updatedAt: last });
     const changed = () => { snap = null; if (!tick && subs.size) tick = requestAnimationFrame(() => { tick = 0; for (const f of subs) f({ peers: R.peers(), joined: [], left: [], updated: [] }); }); };
     const take = s => {
@@ -58,13 +63,15 @@
         if (old && old.raw[k] === p[k]) val[k] = old.peer.presence[k];
         else try { val[k] = JSON.parse(p[k]); } catch { /* bỏ trường hỏng */ }
       }
+      // hình cũ do chính máy này để lại ở lần chơi trước
+      if (v?.o === uid && !(now() - val.t < GONE)) { base.child(s.key).remove().catch(() => {}); }
       others.set(s.key, { raw, peer: Object.freeze({ peer: s.key, by: v?.o || null, isMe: v?.o === uid, sameTab: false, kind: 'viewer', guest: false, presence: Object.freeze(val), updatedAt: Date.now() }) });
       changed();
     };
     const gone = s => { if (others.delete(s.key)) changed(); };
     const flush = () => {
       timer = 0;
-      if (dead || !conn || !Object.keys(state).length) return;
+      if (dead || away || !conn || !Object.keys(state).length) return;
       last = Date.now();
       if (fresh) {
         fresh = false; sent = {}; beat = now(); state = Object.freeze({ ...state, t: beat });
@@ -81,11 +88,14 @@
     const plan = () => { if (!timer && !dead) timer = setTimeout(flush, Math.max(0, gap - (Date.now() - last))); };
     const pulse = setInterval(() => {
       if (dead) return clearInterval(pulse);
-      if (conn && !fresh && now() - beat >= BEAT) { beat = now(); state = Object.freeze({ ...state, t: beat }); plan(); }
+      if (conn && !away && !fresh && now() - beat >= BEAT) { beat = now(); state = Object.freeze({ ...state, t: beat }); plan(); }
       changed();
-    }, 2e4);
+    }, 1e4);
     const re = () => { fresh = true; if (conn) plan(); };
     onConn.add(re);
+    // rời game (tắt màn hình, sang ứng dụng khác) thì xóa hình của mình ngay, quay lại thì hiện lại
+    const step = () => { if (dead) return; if (away) { clearTimeout(timer); timer = 0; if (!fresh) mine.remove().catch(() => {}); fresh = true; } else re(); };
+    onAway.add(step);
     base.on('child_added', take); base.on('child_changed', take); base.on('child_removed', gone);
     base.once('value').then(() => { live = true; changed(); }).catch(() => {});
     const R = {
@@ -96,12 +106,12 @@
         for (const k in patch) if (patch[k] === null) delete s[k]; else s[k] = patch[k];
         state = Object.freeze(s); snap = null; plan();
       },
-      peers: () => snap ??= Object.freeze([self(), ...[...others.values()].map(e => e.peer).filter(p => now() - p.presence.t < GONE)]),
+      peers: () => snap ??= Object.freeze([self(), ...alive()]),
       onPeers(f) { subs.add(f); changed(); return () => subs.delete(f); },
       connected: () => conn && live && !dead,
       async leave() {
         if (dead) return;
-        dead = true; clearTimeout(timer); clearInterval(pulse); onConn.delete(re); rooms.delete(name); subs.clear(); others.clear(); snap = null;
+        dead = true; clearTimeout(timer); clearInterval(pulse); onConn.delete(re); onAway.delete(step); rooms.delete(name); subs.clear(); others.clear(); snap = null;
         base.off(); mine.onDisconnect().cancel().catch(() => {}); if (!fresh) mine.remove().catch(() => {});
       },
     };
@@ -119,10 +129,15 @@
   addEventListener('pagehide', () => { if (lobby) db.goOffline(); });
   addEventListener('pageshow', () => { if (lobby) db.goOnline(); });
   // điện thoại tắt màn hình lâu thì đường truyền hay chết ngầm: mở lại thì nối lại ngay
-  let hidAt = 0;
+  let hidAt = 0, hidT = 0;
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) hidAt = Date.now();
-    else if (lobby && hidAt && Date.now() - hidAt > 2e4) { db.goOffline(); db.goOnline(); }
+    const set = v => { if (away !== v) { away = v; for (const f of onAway) f(); } };
+    clearTimeout(hidT);
+    // điện thoại ngừng chạy trang ngay khi ẩn nên phải xóa liền; máy tính thì chờ một chút
+    if (document.hidden) { hidAt = Date.now(); if (navigator.maxTouchPoints > 0) set(true); else hidT = setTimeout(set, 15e3, true); }
+    else set(false);
+    if (document.hidden) return;
+    if (lobby && hidAt && Date.now() - hidAt > 2e4) { db.goOffline(); db.goOnline(); }
   });
 
   // ----- lưu tiến trình: chỉ chủ mã đăng nhập đọc và ghi được
