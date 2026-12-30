@@ -217,7 +217,7 @@ body.bd #stage>*:not(canvas):not(#bea):not(#dim){visibility:hidden}.bdk .fp svg{
 <div id="toast" role="status" hidden><span></span><button id="undo">Hoàn tác</button></div>
 </main>
 <script src="firebase-app-compat.js?v=b7dc739c"></script><script src="firebase-auth-compat.js?v=81cd1ad6"></script><script src="firebase-database-compat.js?v=95c59827"></script><script src="cau-hinh.js?v=86ed0890"></script><script src="mang.js?v=dff5e051"></script>
-<script src="three.min.js?v=bbfcca25"></script><script src="do-hoa-3d.js?v=67fc2fa7"></script><script src="no-trung.js?v=0a60b0f3"></script>
+<script src="three.min.js?v=bbfcca25"></script><script src="do-hoa-3d.js?v=9bf349f8"></script><script src="no-trung.js?v=0a60b0f3"></script>
 <script>
 {
 for(const C of[window.CanvasRenderingContext2D,window.Path2D])if(C&&!C.prototype.roundRect)C.prototype.roundRect=function(x,y,w,h,r=0){r=Math.min(typeof r==='number'?r:r[0]||0,Math.abs(w)/2,Math.abs(h)/2);this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath()};
@@ -1737,18 +1737,20 @@ const subOf=u=>parseInt((u||'').slice(3),10)||0,IHR=/^#([T013456789]|9\.1|9\.2(:
 // ===== TRƯỜNG RỘNG, NGỒI HỌC VỚI CUỐN VỞ, THANG MÁY, NHẢY LÊN ĐỒ VẬT, ĐỀN ĐỒ =====
 // ===== TRƯỜNG 3 TẦNG: hành lang chạy vòng quanh sân giữa, có cầu nối và cầu thang =====
 // tọa độ tính từ giữa sân: x sang phải, z về phía cửa. SX, SZ là mép sân giữa; cầu nối rộng 2*SB; cầu thang nằm ở z = SQ
-const SW2=19,SD2=13.5,SX=14.4,SZ=8.9,SB=1.6,SQ=-3,SMH=3.6;
+const SW2=19,SD2=13.5,SX=14.4,SZ=8.9,SB=1.6,SQ=-7.9,SMH=3.6;
 // cửa của từng lớp: [tầng, ngang, dọc, hướng bước vào]
 const HDR=[[1,-19,6,-1,0],[1,-19,-7,-1,0],[1,-8,-13.5,0,-1],[1,8,-13.5,0,-1],[1,19,4,1,0],[2,-19,1,-1,0],[2,-8,-13.5,0,-1],[2,8,-13.5,0,-1],[2,19,4,1,0],[3,-19,1,-1,0],[3,0,-13.5,0,-1],[3,19,1,1,0]];
 const schF=n=>!n?1:n>12?n-11:0,schU=f=>f>1?'#6.'+(f+11):'#6',schL=()=>hin&&hin[1]==='6'?schF(subOf(hin)):0,sCY=()=>RY-SD2,SCN=['','Lớp 1 đến lớp 5','Lớp 6 đến lớp 9','Lớp 10 đến lớp 12'];
 // cầu thang k (1: tầng 1 lên 2 ở nửa trái, 2: tầng 2 lên 3 ở nửa phải), v chạy từ 0 dưới chân tới 1 trên đỉnh
 const stV=(k,x)=>k===1?(x+SX)/(SX-SB):(SX-x)/(SX-SB),stX=(k,v)=>k===1?-SX+v*(SX-SB):SX-v*(SX-SB);
+// cột hiên, cây bóng mát, ghế đá trong sân
+const SCP=[[-SX,SZ],[-4.8,SZ],[4.8,SZ],[SX,SZ],[-SX,0],[SX,0]],STR=[[-9.6,-2.4],[9.6,-2.4],[-9.6,4.6],[9.6,4.6]],SBN=[[-5.4,1.6],[5.4,1.6],[-5.4,6.4],[5.4,6.4]];
 function schBk(f){const L=[],B=(x,z,a,b)=>L.push([x-a,x+a,z-b,z+b]),R=(a,b,c,d,v)=>L.push([Math.min(a,b),Math.max(a,b),c,d,v]);
- if(f>1)for(const s of[-1,1]){const k=s<0?1:2,go=f===2||k===2;if(go){R(s*SB,s*SX,-SZ,SQ-1,1);R(s*SB,s*SX,SQ+1,SZ,1)}else R(s*SB,s*SX,-SZ,SZ,1)}
+ if(f>1){R(-SX,SX,SQ+1,SZ,1);for(const s of[-1,1])if(f===2||s>0)R(s*SB,s*SX,-SZ-.05,-SZ+.05,1);else R(s*SB,s*SX,-SZ,SQ+1,1)}
  for(const k of[1,2]){if(k===f){R(stX(k,.64),stX(k,1),SQ-1,SQ+1);for(const q of[-1,1])R(stX(k,0),stX(k,1),SQ+q-.05,SQ+q+.05)}if(k===f-1)R(stX(k,0),stX(k,.36),SQ-1,SQ+1,1)}
- if(f===1){for(const x of[-14.4,-9.6,-4.8,4.8,9.6,14.4])for(const z of[-8.9,8.9])B(x,z,.3,.3);for(const s of[-1,1])for(const z of[1.5,5.2])B(s*14.4,z,.3,.3);B(-9,3.6,1.15,1.15);B(9,3.9,2.1,1.5);B(-5.2,-7,1.3,.5);B(8.6,-5.4,1.45,.85);B(-3.2,1.2,.42,.42);B(0,-11.7,1.75,.5);B(-4.2,6.4,.95,.3);B(4.2,6.4,.95,.3)}
- // tủ khóa, ghế dài, chậu cây dọc hành lang
- for(const s of[-1,1]){B(s*7.5,13,4,.42);if(f>1||s>0)B(s*18.55,-3.4,.42,1.9);B(s*18.4,-12.9,.4,.4);B(s*18.4,12.9,.4,.4);if(f<3)B(s*3.9,-13.05,.95,.35);else B(s*8,-13.05,2.6,.35)}
+ for(const[x,z]of SCP)if(f===1)B(x,z,.24,.24);
+ if(f===1){for(const[x,z]of STR)B(x,z,1.15,1.15);B(0,-4.9,.75,.75);for(const q of[-1,1])B(q*2.7,-4.9,1.25,.36);B(0,-11.7,1.75,.5);for(const[x,z]of SBN)B(x,z,.95,.3)}
+ for(const s of[-1,1]){B(s*18.4,-12.9,.4,.4);B(s*18.4,12.9,.4,.4);if(f<3)B(s*3.9,-13.05,.95,.35);else B(s*8,-13.05,2.6,.35)}
  return L}
 const DSK=[-4.7,-1.6,1.6,4.7].flatMap(x=>[-.9,1.15,3.2].map(z=>[x,z]));
 const PUP=[[1,8,2,3,1,4,1,2,5,1,3,2,0,1,1,0],[3,2,6,0,2,8,0,1,9,3,1,1,0,0,2,1],[0,5,1,1,0,2,1,7,3,0,2,9,0,1,0,2],[2,3,4,2,1,10,0,5,1,2,3,1,0,2,1,0]];
@@ -1762,7 +1764,7 @@ const inSch=()=>hin!=null&&hin[0]==='#'&&hin[1]==='6';
 function sAlt(f,wx,wy){const x=wx-MX,z=wy-sCY();if(Math.abs(z-SQ)<1.02&&Math.abs(x)>SB-.02&&Math.abs(x)<SX+.02){const k=x<0?1:2,v=stV(k,x);if(k===f||k===f-1)return(k-1+v)*SMH}return(f-1)*SMH}
 function schStep(){const f=schL();if(!f||dimT||seatOn)return;const x=P.x-MX,z=P.y-sCY();if(Math.abs(z-SQ)>1||Math.abs(x)<SB||Math.abs(x)>SX)return;const k=x<0?1:2,v=stV(k,x),to=k===f&&v>.55?f+1:k===f-1&&v<.45?f-1:0;if(!to)return;
  const go=P.path.length;hin=schU(to);if(go){P.path=[[MX+stX(k,to>f?1:0)+(k===1?1:-1)*(to>f?.9:-.9),sCY()+SQ]];P.goal=-1}sbS='';if(panel)show(false);beep(1);msg=sSay(to);hud();sbar()}
-const sSay=f=>`<b>Tầng ${f}: ${SCN[f]}</b><span>${['','Hành lang chạy vòng quanh sân trường. Cầu thang lên tầng 2 ở nửa sân bên trái.','Đi hết một vòng hành lang, hoặc rẽ qua cầu ở giữa. Cầu thang lên tầng 3 ở phía bên phải.','Tầng cao nhất. Nhìn qua lan can sẽ thấy sân trường ở dưới.'][f]}</span>`;
+const sSay=f=>`<b>Tầng ${f}: ${SCN[f]}</b><span>${['','Hành lang chạy vòng quanh sân trường. Cầu thang lên tầng 2 ở đầu dãy bên trái.','Cầu thang lên tầng 3 ở đầu dãy bên phải.','Tầng cao nhất. Nhìn qua lan can sẽ thấy sân trường ở dưới.'][f]}</span>`;
 // chạm vào cầu thang: đi tới chân thang rồi bước lên
 function sTap(x,y,jx,jy){const f=schL();if(!f||!G3)return false;const e=G3.ray(jx,jy),o=e.origin,d=e.direction,me=sAlt(f,P.x,P.y),cy=sCY();
  for(const k of[f,f-1]){if(k<1||k>2)continue;const g=(k===1?1:-1)*SMH/(SX-SB),t=((k-1)*SMH-me+(k===1?1:-1)*(o.x-MX+(k===1?SX:-SX))*SMH/(SX-SB)-o.y)/(d.y-g*d.x),X=o.x+d.x*t-MX,z=o.z+d.z*t-cy;if(!(t>0)||Math.abs(z-SQ)>1.1||(k===1?X<-SX||X>-SB:X>SX||X<SB))continue;
@@ -1987,7 +1989,7 @@ const polPane=()=>`<h2>Nội quy Thành Phố</h2><p class="dim">Chú trực ban
 const BENS=CBEN.flatMap(([x,y,n])=>{return[-.33,.33].map(d=>({k:2,bn:1,x:x+d,y:y+.3+(n?-.04:.04),r:n?2:0}))});
 const benL=()=>W.pl===CITY?BENS:W.pl===HOME?HBEN:W.pl===FUN?FBEN:W.pl===CHUA?CHBEN:null,FBEN=[],CHBEN=[];
 // [x,z tính từ giữa phòng, hướng, số chỗ, cao]
-const RSQ=u=>{const n=subOf(u);if(u[1]==='2')return[[-12.6,8.2,2,2,.5],[12.6,8.2,2,2,.5]];if(u[1]==='6'&&(!n||n>12))return[...(!n||n===13?[[-3.9,-13.05,0,3,.5],[3.9,-13.05,0,3,.5]]:[]),...(n?[]:[[-4.2,6.45,2,3,.5],[4.2,6.45,2,3,.5]])];if(u[1]==='8')return[[-9.3,-.6,1,3,.51],[-9.3,2.4,1,3,.51]];if(u==='#9')return[[-7.9,1.2,1,3,.49],[7.9,1.2,3,3,.49]];if(u==='#9.1')return[[7.2,3.45,2,3,.49]];if(u==='#T')return[-1,1].flatMap(s=>[-1.1,.1,4.5,5.6].map(z=>[s*12.55,z,s<0?1:3,1,.43]));
+const RSQ=u=>{const n=subOf(u);if(u[1]==='2')return[[-12.6,8.2,2,2,.5],[12.6,8.2,2,2,.5]];if(u[1]==='6'&&(!n||n>12))return[...(!n||n===13?[[-3.9,-13.05,0,3,.5],[3.9,-13.05,0,3,.5]]:[]),...(n?[]:SBN.map(([x,z])=>[x,z+.05,2,3,.5]))];if(u[1]==='8')return[[-9.3,-.6,1,3,.51],[-9.3,2.4,1,3,.51]];if(u==='#9')return[[-7.9,1.2,1,3,.49],[7.9,1.2,3,3,.49]];if(u==='#9.1')return[[7.2,3.45,2,3,.49]];if(u==='#T')return[-1,1].flatMap(s=>[-1.1,.1,4.5,5.6].map(z=>[s*12.55,z,s<0?1:3,1,.43]));
  if(n===2&&u[1]==='9')return[-1,1].flatMap(s=>[...(hallW()?[]:[-2.2,-.7,.8,2.3,3.8,5.3]).map(z=>[s*5.4,z,2,1,.48]),...[10,14].flatMap(x=>[-4.4,.6,5.6].flatMap(z=>[.8,2.4,4,5.6].map(a=>[s*x+Math.sin(a)*1.38,z+Math.cos(a)*1.38,((a+Math.PI)/1.5708)%4,1,.46])))]);return[]};
 let rsK='',rsL=[];function roomSeat(k=.95){if(!isSh())return null;const R=roomR(curHome().lv),key=hin+R.d+(inHall()&&hallW()?1:0);if(rsK!==key){rsK=key;const cx=(R.x0+R.x1)/2,cy=(R.y0+R.y1)/2;rsL=RSQ(hin).flatMap(([x,z,r,n,h])=>Array.from({length:n},(_,i)=>{const d=(i-(n-1)/2)*.62;return{k:2,bn:1,rm:1,x:cx+x+(r%2===1?0:n>1?d:0),y:cy+z+(r%2===1?d:0),r,sh:[h,0]}}))}
  let b=null;for(const e of rsL){const q=Math.hypot(e.x-P.x,e.y-P.y);if(q<k&&!closeMates.some(m=>m.se&&Math.hypot(m.x-e.x,m.y-e.y)<.3)){k=q;b=e}}return b&&['seat',b,'Ngồi xuống']}
@@ -2293,7 +2295,7 @@ function mFolk(){const n=flrOf(),me=mAlt(n,P.x,P.y),L=[],cy=mCY(),ad=(id,f,x,z,h
  wk(1,0,-4.1,4.1,-5.7,4.3,1,0);wk(1,1,-4.4,4.4,-5.9,4.5,-.8,9);if(n>1){wk(n,2,-8.1,8.1,-5.9,6.5,1.1,4)}
  return L}
 const mMates=()=>{const n=gFl();if(!n)return[];const me=gAl(n,P.x,P.y);return mates.filter(m=>gF2(m.ih)&&m.ih!==hin).map(m=>({m,dy:gAl(gF2(m.ih),m.X,m.Y)-me})).filter(e=>e.dy<2.6).slice(0,16)};
-const mallArg=()=>{const n=flrOf();if(schL())return{sch:1,f:schL(),alt:sAlt(schL(),P.x,P.y),H:SMH,k:{SX,SZ,SB,SQ,SW2,SD2,HDR}};if(!n)return null;return{lift:{y:LY,open:lft?lft.ph==='in'||lft.ph==='out':Math.hypot(P.x-MX,P.y-mCY()+5.5)<2.6},f:n,alt:mAlt(n,P.x,P.y),H:MH,shops:mShops}};
+const mallArg=()=>{const n=flrOf();if(schL())return{sch:1,f:schL(),alt:sAlt(schL(),P.x,P.y),H:SMH,k:{SX,SZ,SB,SQ,SW2,SD2,HDR,SCP,STR,SBN}};if(!n)return null;return{lift:{y:LY,open:lft?lft.ph==='in'||lft.ph==='out':Math.hypot(P.x-MX,P.y-mCY()+5.5)<2.6},f:n,alt:mAlt(n,P.x,P.y),H:MH,shops:mShops}};
 // món nội thất bày trong từng gian: nhỏ lên kệ, lớn đặt dưới sàn
 const mFurn=c=>{const A=FU.map((f,k)=>k).filter(k=>FU[k][5]===c&&FU[k][4]!==1),z=k=>Math.max(FU[k][2],FU[k][3]);A.sort((a,b)=>z(a)-z(b));const h=Math.ceil(A.length*.62);return{s:A.slice(0,h),b:A.slice(h).sort((a,b)=>FU[b][1]-FU[a][1])}};
 // chạm vào cầu thang: đi tới chân thang rồi bước lên, không vòng ra sau thang
@@ -3670,7 +3672,7 @@ const pt=e=>{const q=V.getBoundingClientRect();return rot?[e.clientY-q.top,q.rig
 // chụm hai ngón, chạm đúp hay Ctrl + lăn chuột: không để trình duyệt phóng to cả trang. Trang lỡ bị phóng thì tự về cỡ thường
 {const no=e=>{if(e.cancelable)e.preventDefault()};for(const k of['gesturestart','gesturechange','gestureend'])document.addEventListener(k,no,{passive:false});document.addEventListener('touchmove',e=>{if(e.touches.length>1||e.scale&&e.scale!==1)no(e)},{passive:false});document.addEventListener('dblclick',no,{passive:false});addEventListener('wheel',e=>{if(e.ctrlKey)no(e)},{passive:false});let lt=0,lx=0,ly=0;document.addEventListener('touchend',e=>{const q=e.changedTouches[0];if(!q||e.touches.length||e.target.closest?.('button,a,input,textarea,select,label,[data-bd]')){lt=0;return}const n=Date.now();if(n-lt<330&&Math.hypot(q.clientX-lx,q.clientY-ly)<40)no(e);lt=n;lx=q.clientX;ly=q.clientY},{passive:false});
  const vv=window.visualViewport,mt=document.querySelector('meta[name=viewport]');let vt=0;const back=()=>{clearTimeout(vt);if(vv.scale>1.02)vt=setTimeout(()=>{if(vv.scale<=1.02)return;const c=mt.content;mt.content='width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1.001,user-scalable=no,viewport-fit=cover';setTimeout(()=>{mt.content=c;scrollTo(0,0)},60)},250)};if(vv&&mt){vv.addEventListener('resize',back);back()}}
-let gz={};const tch=new Map;let gest=false,look1=null;const orbit=(u,v)=>{if(!G3)return;eye.yaw-=u*.007;{const h=hin!=null&&hin[0]!=='#',b=[.79,.66,.86,1.36,.4][S.view]||.79,a=hin==null;eye.pit=Math.max(h?-.8:a?-.95-b:.2-b+(S.view<3?.16:0),Math.min(h?.42:a?Math.max(.05,1.12-b):.6,eye.pit+v*.0105*Math.min(1.7,Math.max(1,390/Math.max(240,V.clientHeight)))))}},zoomBy=k=>{eye.zoom=Math.max(.55,Math.min(1.9,eye.zoom*k));zmBtn()};
+let gz={};const tch=new Map;let gest=false,look1=null;const orbit=(u,v)=>{if(!G3)return;eye.yaw-=u*.007;{const h=hin!=null,b=[.79,.66,.86,1.36,.4][S.view]||.79,a=hin==null;eye.pit=Math.max(h?-1.5:a?-.95-b:.2-b+(S.view<3?.16:0),Math.min(h?.42:a?Math.max(.05,1.12-b):.6,eye.pit+v*.0105*Math.min(1.7,Math.max(1,390/Math.max(240,V.clientHeight)))))}},zoomBy=k=>{eye.zoom=Math.max(.55,Math.min(1.9,eye.zoom*k));zmBtn()};
 let zmOn=0;const zmBtn=()=>{const on=G3&&(eye.zoom<.86||eye.zoom>1.25)&&!P.fr;if(on!==zmOn){zmOn=on;$('zmr').hidden=!on}};
 // kéo gói hạt từ balo hoặc thanh hạt thả xuống ô đất
 let dgD=null,dgE=0;const dgAt=e=>{const[x,y]=pt(e),q=G3?G3.pick(x,y):[cam[0]+(x-V.clientWidth/2)/zoom/U,cam[1]+(y-V.clientHeight/2)/zoom/U];return[x,y,q]};
