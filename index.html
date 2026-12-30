@@ -217,7 +217,7 @@ body.bd #stage>*:not(canvas):not(#bea):not(#dim){visibility:hidden}.bdk .fp svg{
 <div id="toast" role="status" hidden><span></span><button id="undo">Hoàn tác</button></div>
 </main>
 <script src="firebase-app-compat.js?v=b7dc739c"></script><script src="firebase-auth-compat.js?v=81cd1ad6"></script><script src="firebase-database-compat.js?v=95c59827"></script><script src="cau-hinh.js?v=86ed0890"></script><script src="mang.js?v=dff5e051"></script>
-<script src="three.min.js?v=bbfcca25"></script><script src="do-hoa-3d.js?v=af8715b4"></script><script src="no-trung.js?v=0a60b0f3"></script>
+<script src="three.min.js?v=bbfcca25"></script><script src="do-hoa-3d.js?v=cd990f65"></script><script src="no-trung.js?v=0a60b0f3"></script>
 <script>
 {
 for(const C of[window.CanvasRenderingContext2D,window.Path2D])if(C&&!C.prototype.roundRect)C.prototype.roundRect=function(x,y,w,h,r=0){r=Math.min(typeof r==='number'?r:r[0]||0,Math.abs(w)/2,Math.abs(h)/2);this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath()};
@@ -973,7 +973,7 @@ const reGr=(c,id,n)=>c===14?1020+(id*37+n*101)%181:GROW[c],grTx=c=>c===14?'15 đ
 function regrow(L,p,now,m,z){if((p.n||0)+1<HV(p.c)){p.n=(p.n||0)+1;p.t=reGr(p.c,p.id,p.n)*1e3;p.end=now+p.t;p.h=[];p.r=0;p.m=m;p.z=z;p.ms=0;p.cr=dry(p)?0:4;p.b=0;p.fb=0;p.fy=0;p.fg=p.fg||0;return 1}const i=L.indexOf(p);if(i>=0)L.splice(i,1);return 0}
 const addB=(id,n)=>{S.bag[id]=(S.bag[id]||0)+n;S.found[id]=(S.found[id]||0)+n},wetP=(p,now)=>{p.end-=p.t*(p.t<3e4?.34:.12);p.w=now},soK=(x,y)=>Math.round(x)+'_'+Math.round(y),soWet=(p,now)=>{const o=S.soi??={};for(let u=-1;u<2;u++)for(let v=-1;v<2;v++)o[soK(p.x+u,p.y+v)]=now;const K=Object.keys(o);if(K.length>420)for(const k of K)if(now-o[k]>WTD)delete o[k]};
 // ===== NHÀ NÔNG: cấp, dụng cụ, chăm cây, giá chợ, sạp bán cho khách NPC, đơn đặt hàng =====
-const STL=[32.2,21.9],OBD=[28.9,21.5],MBD=[35.4,21.6],AGT=['Người mới','Nông dân','Nông dân giỏi','Chủ vườn','Vua cây trái','Nghệ nhân đất vàng','Huyền thoại nhà nông'],
+const STL=[32.2,21.9],OBD=[28.9,21.5],MBD=[27.8,31.4],AGT=['Người mới','Nông dân','Nông dân giỏi','Chủ vườn','Vua cây trái','Nghệ nhân đất vàng','Huyền thoại nhà nông'],
 AGK=[['Bình tưới','wc',[0,3000,25000,120000],['Tưới từng cây','Tưới cả cụm nhỏ','Tưới cả luống','Tưới một vùng rộng']],['Liềm hái','sk',[0,4000,30000,150000],['Hái từng cây','Hái cả cụm nhỏ','Hái cả luống','Hái một vùng rộng']],['Túi gieo','sw',[0,5000,35000,150000],['Gieo từng hạt','Gieo 3 hạt một lần','Gieo 5 hạt một lần','Gieo 9 hạt một lần']]],AGL=[1,2,6,12],AGR=[0,1.5,2.4,3.6],AGN=[1,3,5,9],
 SPM=[['Rẻ',1.15,1],['Vừa',1.4,.8],['Cao',1.75,.45]],SPX=20,FZP=600,
 CUN=[['Bà Năm',[1,3,9,0,2,6,1,9,0,1,1,1,1,2,1,1]],['Anh Hải',[2,0,2,2,2,2,1,8,1,2,2,1,3,2,1,2]],['Chị Lan',[0,5,1,1,3,10,1,10,0,0,10,0,2,1,1,0]],['Bé Tí',[1,1,2,1,1,9,1,8,0,0,9,9,0,2,1,1]],['Chú Ba Xe Lam',[3,6,0,1,1,7,1,1,3,2,7,1,3,3,4,0]],['Cô giáo Mai',[0,2,3,2,2,5,0,8,2,6,5,4,1,2,0,1]],['Bác Bảy',[2,4,1,0,0,2,1,1,1,0,2,1,3,2,2,2]],['Anh đầu bếp Tùng',[1,1,0,1,1,3,1,9,0,2,9,1,2,2,1,1]],['Anh Sáu làm vườn',[3,0,0,0,2,5,1,8,11,1,4,11,3,2,1,1]]],
@@ -1620,7 +1620,7 @@ const cx=TW/2,cy=TH/2,riv=pl===1||pl===5,s=pl===LOVE?[37,31]:pl===FUN?[30,37]:pl
  if(dock)gates.push({x:dock.x+.5,y:dock.y+.5,to:SEA});
  if(pl===2){fill(25,35,12,16);objs.push({k:'wreck',x:30,y:16})}
  if(pl===4){fill(24,36,8,17);objs.push({k:'vol',x:30,y:17})}
- if(pl===HOME){fill(19,24,11,15);objs.push({k:'house',x:21.5,y:15});for(const[x,y]of nests)fill(x|0,(x|0)+1,y|0,(y|0)+1);fill(47,49,6,8);fill(50,53,6,8);fill(31,33,21,21);fill(28,29,21,21);for(let x=27;x<35;x++)for(let y=19;y<25;y++)has[at(x,y)]=1;for(let x=30;x<36;x++)for(let y=26;y<32;y++)has[at(x,y)]=1;fill(31,35,28,29);for(let x=11;x<27;x++)for(let y=22;y<30;y++)has[at(x,y)]=1;fill(21,25,26,27)}
+ if(pl===HOME){fill(19,24,11,15);objs.push({k:'house',x:21.5,y:15});for(const[x,y]of nests)fill(x|0,(x|0)+1,y|0,(y|0)+1);fill(47,49,6,8);fill(50,53,6,8);fill(31,33,21,21);fill(28,29,21,21);for(let x=27;x<35;x++)for(let y=19;y<25;y++)has[at(x,y)]=1;for(let x=30;x<36;x++)for(let y=26;y<32;y++)has[at(x,y)]=1;fill(31,35,28,29);for(let x=11;x<27;x++)for(let y=22;y<30;y++)has[at(x,y)]=1;fill(21,25,26,27);fill(27,29,31,32);for(let x=25;x<31;x++)for(let y=30;y<35;y++)has[at(x,y)]=1}
  const shop=pl===SEA||pl>=CITY?null:{x:s[0]+(pl===HOME?-4.5:4.5),y:s[1]-1};if(shop){const x=shop.x-1.5;fill(x,x+3,shop.y-2,shop.y);for(let u=-1;u<4;u++)for(let v=0;v<2;v++)has[at(x+u,shop.y+v)]=1;objs.push({k:'shop',x:shop.x,y:shop.y})}
  if(pl!==SEA)for(const e of gates)has[at(e.x|0,e.y|0)]=has[at(e.x|0,(e.y|0)-1)]=1;
  for(let i=0,m=[100,190,135,140,120,150,46,0,85,120,55,18][pl],t=0;i<m&&t<4000;t++){const x=R()*TW|0,y=R()*TH|0,j=at(x,y);if(!land[j]||block[j]||has[j]||Math.hypot(x-s[0],y-s[1])<3||shop&&Math.abs(x+.5-shop.x)<3.2&&Math.abs(y+.5-shop.y)<3.2||gates.some(e=>Math.hypot(x+.5-e.x,y+.5-e.y)<2.6)||pl===HOME&&(Math.abs(x+.5-30)<6&&y>6&&y<17||Math.abs(y-30.5)<2.6||Math.abs(x-30)<2||y>14&&y<20&&x>18||x>33&&x<57&&y>5)||nests.some(e=>Math.hypot(x-e[0],y-e[1])<2.6)||riv&&bridges.some(b=>Math.abs(b-y)<2)&&Math.abs(x-cx)<8)continue;block[j]=true;has[j]=1;const K=pl===CITY&&y>35?['palm','palm','bush']:KIND[pl];objs.push({k:K[R()*K.length|0],x:x+.5,y:y+.85});i++}
