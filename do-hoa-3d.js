@@ -816,7 +816,7 @@ function redig(t){const x=t%TW,z=t/TW|0,i0=Math.max(0,(x+PAD-1)*Q),i1=Math.min(N
 function many(g,m,list,shadow=true){const o=new T.InstancedMesh(g,m,Math.max(1,list.length));o.count=list.length;list.forEach((e,i)=>{o.setMatrixAt(i,_m.compose(V3(e.x,e.y,e.z),_q.setFromEuler(_e.set(0,e.r||0,0)),V3(1,1,1).multiplyScalar(e.s||1)));if(e.c)o.setColorAt(i,col(e.c))});o.castShadow=shadow;o.receiveShadow=true;o.frustumCulled=false;world.add(o);return o}
 const G=(k,a)=>cache[k+(a??'')]??=GEO[k](a);
 const gMem=new Map;function build(w,s){ambN=null;INN=null;houseO=null;if(room3){scene.remove(room3);room3.userData.g.dispose();room3=null;innK=''}amb.visible=true;
- W=w;S=s;W.seedN=(s.b.seed%997)*.13;if(world){scene.remove(world);world.traverse(o=>{if(o.userData.own)o.geometry.dispose();o.isInstancedMesh&&o.dispose()});Wt?.dispose()}
+ W=w;S=s;W.seedN=(s.b.seed%997)*.13;if(world){scene.remove(world);world.traverse(o=>{if(o.userData.own)o.geometry?.dispose();o.isInstancedMesh&&o.dispose()});Wt?.dispose()}
  world=new T.Group;scene.add(world);const p=W.pl,pl=PL[p],rnd=rng(s.b.seed^77);uMode.value=p===2?2:0;
  scene.background=col(pl.bg);scene.fog=pl.fog?new T.Fog(pl.bg,...pl.fog):null;sun.color.set(pl.sun[0]);sun.intensity=pl.sun[1];hemi.color.set(pl.hemi[0]);hemi.groundColor.set(pl.hemi[1]);hemi.intensity=pl.hemi[2];
  // độ cao
