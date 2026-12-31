@@ -44,9 +44,10 @@
   const rooms = new Map(), onConn = new Set(), onAway = new Set();
   db.ref('.info/connected').on('value', s => { conn = s.val() === true; for (const f of onConn) f(); });
 
-  function mk(name, gap) {
+  function mk(name, gap, mute = false) {
     const base = db.ref('r/' + name.replace(/\./g, '_')), mine = base.child(ME), others = new Map(), subs = new Set();
-    let state = {}, sent = {}, fresh = true, timer = 0, last = 0, dead = false, live = false, beat = 0, tick = 0, snap = null;
+    const born = now();
+    let state = {}, sent = {}, fresh = true, timer = 0, last = 0, dead = false, live = mute, beat = 0, tick = 0, snap = null;
     // mỗi máy và mỗi mã người chơi chỉ hiện một hình, lấy hình mới nhất
     const alive = () => {
       const L = [...others.values()].map(e => e.peer).filter(p => now() - p.presence.t < GONE && p.by !== uid).sort((a, b) => b.presence.t - a.presence.t), A = new Set();
@@ -74,7 +75,7 @@
       if (dead || away || !conn || !Object.keys(state).length) return;
       last = Date.now();
       if (fresh) {
-        fresh = false; sent = {}; beat = now(); state = Object.freeze({ ...state, t: beat });
+        fresh = false; sent = {}; beat = now(); state = Object.freeze({ ...state, t: beat, jo: born });
         for (const k in state) sent[k] = JSON.stringify(state[k]);
         mine.onDisconnect().remove().catch(() => {});
         mine.set({ o: uid, p: { ...sent } }).catch(() => { fresh = true; });
@@ -96,8 +97,11 @@
     // rời game (tắt màn hình, sang ứng dụng khác) thì xóa hình của mình ngay, quay lại thì hiện lại
     const step = () => { if (dead) return; if (away) { clearTimeout(timer); timer = 0; if (!fresh) mine.remove().catch(() => {}); fresh = true; } else re(); };
     onAway.add(step);
-    base.on('child_added', take); base.on('child_changed', take); base.on('child_removed', gone);
-    base.once('value').then(() => { live = true; changed(); }).catch(() => {});
+    // mute: chỉ gửi, không tải dữ liệu của phòng về
+    if (!mute) {
+      base.on('child_added', take); base.on('child_changed', take); base.on('child_removed', gone);
+      base.once('value').then(() => { live = true; changed(); }).catch(() => {});
+    }
     const R = {
       name,
       async presence(patch) {
@@ -108,6 +112,11 @@
       },
       peers: () => snap ??= Object.freeze([self(), ...alive()]),
       onPeers(f) { subs.add(f); changed(); return () => subs.delete(f); },
+      others: alive,
+      has: k => !!state[k],
+      // có bao nhiêu người vào phòng trước mình (tính theo giờ máy chủ)
+      rank: () => alive().reduce((n, p) => n + (p.presence.jo < born || p.presence.jo === born && p.peer < ME || !(p.presence.jo > 0)), 0),
+      first: () => alive().every(p => p.peer > ME),
       connected: () => conn && live && !dead,
       async leave() {
         if (dead) return;
@@ -117,11 +126,58 @@
     };
     return R;
   }
+  // ----- sảnh: ít người thì mọi người gặp nhau ở một sảnh chung; đông quá HALL người thì ai vào sau chỉ theo dõi
+  // bạn bè và người ở gần. Nhờ vậy lượng dữ liệu mỗi máy tải về không tăng theo tổng số người chơi.
+  // u-<uid>: hình của riêng một người · i-<uid>: ai đang nhắn cho người đó · c-<đảo>: mỗi bãi đang có bao nhiêu người
   let lobby = null;
+  const HALL = 70, name = p => p.presence.u;
+  const mkLobby = () => {
+    let hall = mk('sanh', 700), mine = null, inbox = null, my = '', state = {}, want = new Set(), told = null, toldK = '';
+    const fol = new Map(), kno = new Map(), subs = new Set(), self0 = { peer: ME, isMe: true, sameTab: true, kind: 'viewer', guest: false };
+    const drop = (M, u) => { M.get(u).r.leave(); M.delete(u); };
+    const sync = () => {
+      if (hall && hall.connected() && hall.rank() >= HALL) { hall.leave(); hall = null; }
+      const t = Date.now(), inHall = new Set(hall ? hall.others().map(name) : []);
+      for (const u of want) if (u !== my) {
+        const e = fol.get(u);
+        if (e) e.t = t; else if (!inHall.has(u) && (!hall || hall.connected()) && fol.size < 260) fol.set(u, { r: mk('u-' + u, 700), t });
+      }
+      for (const [u, e] of fol) if (t - e.t > 15e3 || inHall.has(u) && hall) drop(fol, u);
+      for (const [u, e] of kno) if (t - e.t > 15e3) drop(kno, u);
+    };
+    setInterval(sync, 1500);
+    return {
+      name: 'sanh', max: HALL,
+      async presence(v) {
+        state = v;
+        if (v.u && v.u !== my) { my = v.u; mine?.leave(); inbox?.leave(); mine = mk('u-' + my, 700); inbox = mk('i-' + my, 700); }
+        hall?.presence(v); mine?.presence(v);
+      },
+      peers() {
+        const L = [Object.freeze({ ...self0, by: uid, presence: Object.freeze({ ...state }), updatedAt: Date.now() })], A = new Set();
+        for (const r of [hall, mine, ...[...fol.values()].map(e => e.r)]) if (r) for (const p of r.others()) if (!A.has(p.peer)) { A.add(p.peer); L.push(p); }
+        return L;
+      },
+      onPeers(f) { subs.add(f); return () => subs.delete(f); },
+      connected: () => conn && (!hall || hall.connected()),
+      small: () => !!hall,
+      // theo dõi những mã người chơi này; người đang nhắn cho mình thì tự theo dõi
+      follow(L) { want = new Set(L); for (const p of inbox?.others() || []) if (want.size < 250 && /^[1-9]\d{8}$/.test(name(p))) want.add(name(p)); sync(); },
+      // báo cho người chưa theo dõi mình biết là có lời nhắn
+      knock(L) { const t = Date.now(); if (my) for (const u of L) { const e = kno.get(u); if (e) e.t = t; else if (u !== my && kno.size < 60) { const r = mk('i-' + u, 700, true); r.presence({ u: my }); kno.set(u, { r, t }); } } },
+      // người đại diện của bãi báo số người
+      tell(pl, k, n) { if (toldK !== (k ? pl : '')) { told?.leave(); told = null; toldK = k ? pl : ''; if (k) told = mk('c-' + pl, 3000, true); } if (k) told.presence({ k, n }); },
+      async ask(pl) {
+        const v = (await db.ref('r/c-' + pl).once('value')).val() || {}, o = {};
+        for (const id in v) try { const p = v[id].p; if (now() - JSON.parse(p.t) < GONE) { const k = JSON.parse(p.k); o[k] = Math.max(o[k] || 0, JSON.parse(p.n) | 0); } } catch { /* bỏ dòng hỏng */ }
+        return o;
+      },
+    };
+  };
   const room = async () => {
     await signed;
     if (!lobby) {
-      lobby = mk('sanh', 700);
+      lobby = mkLobby();
       lobby.join = async n => { if (!/^[a-z0-9][a-z0-9_.-]{0,47}$/.test(n)) throw { code: 'invalid_argument' }; if (!rooms.has(n)) rooms.set(n, mk(n, 180)); return rooms.get(n); };
     }
     return lobby;
